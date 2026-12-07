@@ -49,22 +49,31 @@ flowchart LR
 
 | What | Result |
 |---|---|
-| Papers downloaded | **2,918** arXiv cs.AR (computer architecture) papers from Jul 2025 to Oct 2026, at arXiv's polite pace of one request every 3 s |
+| Corpus fetched | **2,918** arXiv cs.AR (computer architecture) papers from Jul 2025 to Oct 2026, at arXiv's polite pace of one request every 3 s |
 | Papers parsed | **2,896 (99.2%)**: 91.5% from arXiv's HTML, 7.7% from the PDF; median 8,670 tokens, 29.3 M tokens in all ([details](docs/ingest.md#the-full-corpus)) |
-| Whole pipeline on that corpus, offline | 2,889 papers read, verified and revised in 42 s (14,063 requests); topics in 5 s, report in 2 s, a 2,918-page site in 0.6 s |
+| Whole pipeline on that corpus, offline stand-ins | 2,889 papers through read, verify and revise in 42 s (14,063 requests); topics in 5 s, report in 2 s, a 2,918-page site in 0.6 s. One run; its timings are not saved in `results/` |
 | Throughput under API rate limits (simulated) | **166 papers/min**: 2,000 papers in 12 simulated minutes, using 97% of the input-token limit with **zero** 429s ([benchmark](docs/evaluation.md#offline-benchmarks)) |
-| Crash recovery | Run killed with SIGKILL partway through, with 9% of requests failing on purpose: **500/500 papers finished, none lost, 0 requests paid twice** |
-| Reading with tools vs. the whole text | The reader agent opens 53% of each paper. Its token use grows 0.45 tokens per token of paper vs 1.0 for full text, and it was the cheapest of the three strategies ([measurements](docs/agents.md#7-measurements-offline)) |
-| Batch mode | Same work for 52% less ($7.70 vs $16.14 for 200 papers at Claude Opus 5.5 prices) |
+| Crash recovery (fake API) | Run killed with SIGKILL partway through, with 9% of requests failing on purpose: **500/500 papers finished, none lost, 0 requests paid twice** ([table](results/bench-faults.md)) |
+| Reading with tools vs. the whole text (offline, 200 synthetic papers) | The scripted stand-in reader always reads the same three sections (53% of the body). Its token use grows 0.45 tokens per token of paper vs 1.0 for full text, and it was the cheapest of the three strategies: $7.45 vs $8.93 for full text and $10.71 for map-reduce ([measurements](docs/agents.md#7-measurements-offline)) |
+| Batch mode (simulated) | Same work for 52% less ($7.70 vs $16.14 for those 200 papers at Claude Opus 5.5 prices). The fake lets requests in one batch read each other's cache entries, which the API does not promise |
 | Code | 15k lines of Python and 8.5k lines of tests (486 tests); `mypy --strict`; CI on Python 3.12 and 3.13 |
 
-The offline and simulated rows measure the system's machinery: scheduling,
-admission control, retries, caching and resumption. Deterministic stand-ins
-play the models, so every number here is reproducible without an API key or
-any spend. Summary quality depends on the model and is measured by the
-evaluation commands, which are built and tested offline: recall of a
-paper's key points without its abstract, claim faithfulness with a quote
-audit, and a comparison of the three reading strategies
+The first two rows are real downloads from arXiv. The next five measure the
+system's machinery: scheduling, admission control, retries, caching and
+resumption. Deterministic stand-ins play the models (on the real corpus in
+the third row, on synthetic papers after it), and the benchmarks run
+against a fake API on simulated time, so they need no API key and spend
+nothing: `precis bench throughput`, `precis bench faults` and
+`scripts/measure_agents.py` reproduce them. The checked-in tables were
+recorded at commits `5efadf3` (throughput) and `f5f048c` (faults) and have
+not been re-recorded on `main` since. The faults run predates `871cc0e`,
+which fixed a kill between two writes that made this benchmark pay for a
+request twice in about one run in ten.
+
+Summary quality depends on the model and is measured by the evaluation
+commands, which are built and tested offline: recall of a paper's key
+points without its abstract, claim faithfulness with a quote audit, and a
+comparison of the three reading strategies
 ([how to run them against a model](docs/evaluation.md#measuring-a-real-model)).
 
 ## Quick start
