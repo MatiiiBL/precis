@@ -99,11 +99,14 @@ uv run precis site                    # build/site/index.html
 uv run precis status                  # stages, runs, tokens and cost
 ```
 
-With an API key, drop `--offline`:
+Everything goes into one SQLite store, `data/precis.db`, with the raw HTML
+and PDFs under `data/raw/` (both ignored by git).
+
+With Anthropic credentials, drop `--offline`. This spends real money:
 
 ```sh
-export ANTHROPIC_API_KEY=...
-uv run precis run --max-cost 5        # stops admitting papers once $5 has been spent
+ant auth login                        # or: export ANTHROPIC_API_KEY=...
+uv run precis run --max-cost 5        # stop once the store's total spend, all runs, reaches $5
 uv run precis run --mode batch        # Message Batches API: half price, slower
 uv run precis eval faithfulness       # verdict rates of the stored summaries
 ```
