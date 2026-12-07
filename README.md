@@ -5,25 +5,33 @@
 ![mypy strict](https://img.shields.io/badge/mypy-strict-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-Précis reads thousands of research papers in parallel with LLM agents and
-turns them into verified, structured summaries and a map of the field.
+Précis is a pipeline that reads thousands of research papers with LLM
+agents, 64 at a time by default (all at once in batch mode), and turns them
+into structured summaries whose claims are checked against the paper, plus
+a map of the field.
 
 Each paper is read by an agent that moves through the paper's sections with
-tools instead of receiving the whole text. A second agent checks every claim
-in the summary against the paper and has to quote its evidence. Summaries
-with unsupported or contradicted claims are rewritten and checked again.
-The corpus is then clustered into topics, and Précis writes a report and a
-searchable static website.
+tools instead of receiving the whole text. A second agent checks the
+summary's TL;DR and each key finding against the paper and has to quote its
+evidence. Summaries with unsupported or contradicted claims are rewritten
+and checked again. The corpus is then clustered into topics, and Précis
+writes a report and a searchable static website.
 
 All model traffic goes through one gateway that handles rate limits,
-retries, caching, cost accounting and the Message Batches API. A run of
-several thousand papers can therefore be killed at any point and resumed
-without paying twice for any request.
+retries, caching, cost accounting and the Message Batches API. A run can
+therefore be killed at any point and resumed without paying again for the
+replies it already has.
+
+**Status.** Every command is built and tested end to end, offline, against
+a fake Anthropic API and deterministic stand-ins for the models. No run
+against the real Claude API is recorded in this repository, so summary
+quality and real cost per paper are not measured yet (see
+[Limitations](#limitations)).
 
 ```mermaid
 flowchart LR
     A["arXiv API<br/>HTML / PDF"] --> F["fetch<br/>parse into sections"]
-    subgraph P ["per paper, thousands in parallel"]
+    subgraph P ["per paper, many in parallel"]
         F --> R["read<br/>agent with tools"]
         R --> V["verify<br/>claim by claim, with quotes"]
         V -->|"unsupported or<br/>contradicted"| X["revise<br/>then verify again"]
