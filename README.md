@@ -257,8 +257,8 @@ between packages. Each package has its own document with measurements:
   model chooses to read, and how often it gets rejected or revised, will
   differ.
 - **Some PDFs lose structure.** About 8% of papers have no usable HTML.
-  Their PDFs, many made with Word, are parsed with a heuristic outline
-  finder. Scanned or badly encoded PDFs fail the quality gate, by design.
+  Their PDFs are parsed with a heuristic outline finder. Scanned or badly
+  encoded PDFs fail the quality gate, by design.
 - **Quote checks have gaps.** A quote is accepted if it appears anywhere in
   the paper, not necessarily in the cited section. The number check cannot
   see numbers written as words.
@@ -266,7 +266,10 @@ between packages. Each package has its own document with measurements:
   cap with a reservation, so replies longer than reserved can push past it;
   the worst case is about $20 on Claude Opus 5.5 with 64 requests in flight,
   twice that if turns are retried with a larger `max_tokens`
-  ([details](docs/runtime.md#refusals-fallbacks-and-the-budget)).
+  ([details](docs/runtime.md#refusals-fallbacks-and-the-budget)). That
+  bound is for online runs. Batch mode admits every paper and its requests
+  bypass the concurrency window, so the bound grows with the number of
+  papers, at half the price per token.
 - **"Never pay twice" has a known gap.** If polling or reading an open
   batch fails with an HTTP error other than a 429 or 5xx (a 403 or 408,
   say), its requests are sent again, which can pay for them twice if the
