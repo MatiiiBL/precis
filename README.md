@@ -121,11 +121,12 @@ kept apart and never served as model output.
 **Ingest** ([docs/ingest.md](docs/ingest.md)). The arXiv search API pages
 through a category and date range. For each paper Précis downloads arXiv's
 HTML rendering, which has real section structure, and falls back to the PDF.
-Both are parsed into a `Document`: a tree of sections, figure and table
-captions, and text with math kept as LaTeX. A quality gate rejects garbled text, such
-as PDFs whose fonts decode to nonsense, before any model sees it. Raw files
-are kept, so a parser change re-parses the corpus without downloading
-anything: the whole corpus re-parses in 3.5 minutes.
+Both are parsed into a `Document`: sections and subsections, figure and
+table captions, and their text, with the HTML's math kept as LaTeX. A
+quality gate rejects garbled text, such as PDFs whose fonts decode to
+nonsense, before any model sees it. Raw files are kept, so a parser change
+re-parses the corpus without downloading the papers again: re-parsing all
+2,918 papers took 3.5 minutes.
 
 **Agents** ([docs/agents.md](docs/agents.md)).
 - **Reader.** It sees the paper's outline and uses `read_section`,
@@ -137,9 +138,10 @@ anything: the whole corpus re-parses in 3.5 minutes.
   rejected, and the agent is told why.
 - **Critic.** It returns a verdict for the TL;DR and for each finding:
   supported, partial, unsupported or contradicted (or unchecked, for claims
-  left when its token budget runs out). Every verdict except unsupported
-  must carry a verbatim quote. Quotes are looked up in the paper, and a
-  "supported" verdict whose quote is not there is downgraded.
+  it has not reached when its turn or token budget runs low). Supported,
+  partial and contradicted verdicts must carry a verbatim quote. Quotes are
+  looked up in the paper, and a "supported" verdict whose quote is not
+  there is downgraded.
 - **Reviser.** It re-reads the sections behind the failed claims and
   rewrites them, and the new summary is verified again.
 - **Untrusted text.** Paper text is fenced and treated as data, not
