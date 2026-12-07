@@ -135,13 +135,15 @@ anything: the whole corpus re-parses in 3.5 minutes.
 - **Validation.** A submission whose numbers do not appear in the paper is
   rejected, and the agent is told why.
 - **Critic.** It returns a verdict for the TL;DR and for each finding:
-  supported, partial, unsupported or contradicted. Each verdict carries a
-  verbatim quote. Quotes are looked up in the paper, and a "supported"
-  verdict whose quote is not there is downgraded.
+  supported, partial, unsupported or contradicted (or unchecked, for claims
+  left when its token budget runs out). Every verdict except unsupported
+  must carry a verbatim quote. Quotes are looked up in the paper, and a
+  "supported" verdict whose quote is not there is downgraded.
 - **Reviser.** It re-reads the sections behind the failed claims and
   rewrites them, and the new summary is verified again.
 - **Untrusted text.** Paper text is fenced and treated as data, not
-  instructions; there is a prompt-injection test fixture.
+  instructions. Tests check that injected text reaches a model only inside
+  the fence; whether a model resists it is not tested offline.
 - **Other strategies.** Full text in one request, and map-reduce over
   chunks, exist for comparison.
 
@@ -184,9 +186,10 @@ evidence.
 - **Navigate, don't stuff.** Sending the whole paper costs tokens in
   proportion to its length. A reader that chooses what to open costs a
   fixed overhead plus what it reads, and about half of that is prompt-cache
-  reads at a twentieth of the input price on Claude Opus 5.5. On papers over
-  12,000 tokens, the offline reader used a quarter fewer tokens than full
-  text (median 12,470 vs 16,535).
+  reads at a twentieth of the input price on Claude Opus 5.5. On synthetic
+  papers over 12,000 tokens, the scripted offline reader used a quarter
+  fewer tokens than full text (median 12,470 vs 16,535); a real model's
+  reading depth is not measured yet.
 - **Verify with quotes, and check the quotes.** Without evidence, a verdict
   is just another generation. Requiring a verbatim quote, and checking it
   against the paper, makes "supported" falsifiable and the false-quote rate
@@ -195,9 +198,9 @@ evidence.
   backoff and batching live in one place that can be tested against a fake
   API with injected faults. The agents just call `create`.
 - **Simulated time for benchmarks.** A virtual clock advances only when
-  every task is waiting. A 2,000-paper run under realistic latency and rate
-  limits then takes 30 s of wall time and gives the same result for the same
-  seeds on any machine.
+  every task is waiting. A 2,000-paper run under simulated latency and rate
+  limits (modelled on the API's) then takes 30 s of wall time and gives the
+  same result for the same seeds on any machine.
 - **Spend is a resource like any other.** The budget is a cap on everything
   recorded in the store, so an interrupted run resumed with a higher cap
   still stops at the cap, not at the sum of both caps.
@@ -232,6 +235,7 @@ src/precis/
   cli/       the precis command  offline.py the offline client
 docs/        design, one document per package
 results/     benchmark tables (Markdown and JSON)
+scripts/     measure_agents.py, which reproduces docs/agents.md section 7
 ```
 
 Start with [docs/design.md](docs/design.md), which defines the contracts
@@ -242,9 +246,10 @@ between packages. Each package has its own document with measurements:
 
 ## Limitations
 
-- **Summary quality is not measured here.** That takes a paid run against
-  the API; the evaluation commands are ready for one, and a run can be
-  capped with `--max-cost`.
+- **No real-model run yet.** Summary quality, real cost per paper and the
+  gateway's behaviour against the live API are unmeasured: the gateway has
+  only run against `FakeAnthropic`. The evaluation commands are ready for a
+  paid run, and a run can be capped with `--max-cost`.
 - **Offline numbers measure machinery, not judgement.** How much a real
   model chooses to read, and how often it gets rejected or revised, will
   differ.
@@ -254,9 +259,19 @@ between packages. Each package has its own document with measurements:
 - **Quote checks have gaps.** A quote is accepted if it appears anywhere in
   the paper, not necessarily in the cited section. The number check cannot
   see numbers written as words.
+- **The budget cap can be overshot.** Each request is checked against the
+  cap with a reservation, so replies longer than reserved can push past it;
+  the worst case is about $20 on Claude Opus 5.5 with 64 requests in flight,
+  twice that if turns are retried with a larger `max_tokens`
+  ([details](docs/runtime.md#refusals-fallbacks-and-the-budget)).
+- **"Never pay twice" has a known gap.** If polling or reading an open
+  batch fails with an HTTP error other than a 429 or 5xx (a 403 or 408,
+  say), its requests are sent again, which pays twice if the batch was
+  still running or had finished.
 - **One machine.** It runs on one machine, one event loop and one SQLite
-  file. That is plenty for tens of thousands of papers, since the bottleneck
-  is the API's rate limit, but it is not a distributed system.
+  file. The largest corpus run so far is the 2,918 papers above, offline;
+  the API's rate limit should be the bottleneck well before the machine,
+  but bigger runs are untested. It is not a distributed system.
 
 ## License
 
