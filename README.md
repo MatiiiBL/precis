@@ -5,8 +5,8 @@
 ![mypy strict](https://img.shields.io/badge/mypy-strict-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-Précis is a pipeline that reads thousands of research papers with LLM
-agents, 64 at a time by default (all at once in batch mode), and turns them
+Précis is a pipeline built to read thousands of research papers with LLM
+agents, 64 at a time by default (all at once in batch mode), and turn them
 into structured summaries whose claims are checked against the paper, plus
 a map of the field.
 
@@ -22,8 +22,9 @@ retries, caching, cost accounting and the Message Batches API. A run can
 therefore be killed at any point and resumed without paying again for the
 replies it already has.
 
-**Status.** Every command is built and tested end to end, offline, against
-a fake Anthropic API and deterministic stand-ins for the models. No run
+**Status.** Every command is built and tested offline: the model stages
+against a fake Anthropic API with deterministic stand-ins for the models,
+fetching against a fake arXiv. No run
 against the real Claude API is recorded in this repository, so summary
 quality and real cost per paper are not measured yet (see
 [Limitations](#limitations)).
