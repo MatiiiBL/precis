@@ -51,7 +51,7 @@ flowchart LR
 |---|---|
 | Corpus fetched | **2,918** arXiv cs.AR (computer architecture) papers from Jul 2025 to Oct 2026, at arXiv's polite pace of one request every 3 s |
 | Papers parsed | **2,896 (99.2%)**: 91.5% from arXiv's HTML, 7.7% from the PDF; median 8,670 tokens, 29.3 M tokens in all ([details](docs/ingest.md#the-full-corpus)) |
-| Whole pipeline on that corpus, offline stand-ins | 2,889 papers through read, verify and revise in 42 s (14,063 requests); topics in 5 s, report in 2 s, a 2,918-page site in 0.6 s. One run; its timings are not saved in `results/` |
+| Whole pipeline on that corpus, offline stand-ins | 2,889 papers through read, verify and revise in 42 s (14,063 requests); topics in 5 s, report in 2 s, a 2,918-page site in 0.6 s. These timings are not saved in `results/` |
 | Throughput under API rate limits (simulated) | **166 papers/min**: 2,000 papers in 12 simulated minutes, using 97% of the input-token limit with **zero** 429s ([benchmark](docs/evaluation.md#offline-benchmarks)) |
 | Crash recovery (fake API) | Run killed with SIGKILL partway through, with 9% of requests failing on purpose: **500/500 papers finished, none lost, 0 requests paid twice** ([table](results/bench-faults.md)) |
 | Reading with tools vs. the whole text (offline, 200 synthetic papers) | The scripted stand-in reader always reads the same three sections (53% of the body). Its token use grows 0.45 tokens per token of paper vs 1.0 for full text, and it was the cheapest of the three strategies: $7.45 vs $8.93 for full text and $10.71 for map-reduce ([measurements](docs/agents.md#7-measurements-offline)) |
@@ -108,7 +108,7 @@ With Anthropic credentials, drop `--offline`. This spends real money:
 ant auth login                        # or: export ANTHROPIC_API_KEY=...
 uv run precis run --max-cost 5        # stop once the store's total spend, all runs, reaches $5
 uv run precis run --mode batch        # Message Batches API: half price, slower
-uv run precis eval faithfulness       # verdict rates of the stored summaries
+uv run precis eval faithfulness       # verdict rates of the stored summaries (no requests)
 ```
 
 Interrupt any command with Ctrl-C and run it again to resume. A real run
@@ -246,9 +246,9 @@ between packages. Each package has its own document with measurements:
 
 ## Limitations
 
-- **No real-model run yet.** Summary quality, real cost per paper and the
-  gateway's behaviour against the live API are unmeasured: the gateway has
-  only run against `FakeAnthropic`. The evaluation commands are ready for a
+- **No real-model results.** Summary quality, real cost per paper and the
+  gateway's behaviour against the live API are unmeasured: the gateway is
+  only tested against `FakeAnthropic`. The evaluation commands are ready for a
   paid run, and a run can be capped with `--max-cost`.
 - **Offline numbers measure machinery, not judgement.** How much a real
   model chooses to read, and how often it gets rejected or revised, will
@@ -266,8 +266,8 @@ between packages. Each package has its own document with measurements:
   ([details](docs/runtime.md#refusals-fallbacks-and-the-budget)).
 - **"Never pay twice" has a known gap.** If polling or reading an open
   batch fails with an HTTP error other than a 429 or 5xx (a 403 or 408,
-  say), its requests are sent again, which pays twice if the batch was
-  still running or had finished.
+  say), its requests are sent again, which can pay for them twice if the
+  batch was still running or had finished.
 - **One machine.** It runs on one machine, one event loop and one SQLite
   file. The largest corpus run so far is the 2,918 papers above, offline;
   the API's rate limit should be the bottleneck well before the machine,
